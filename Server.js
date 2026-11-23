@@ -73,6 +73,11 @@ app.get("/test", (req, res) => {
     message: "Test route is working",
   });
 });
+app.get("/test2", (req, res) => {
+  res.json({
+    message: "Test2 route is working",
+  });
+});
 
 app.listen(process.env.PORT, ()=>{
   console.log(`Server is running on port ${process.env.PORT}`);
