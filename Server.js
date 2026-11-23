@@ -75,7 +75,7 @@ app.get("/test", (req, res) => {
 });
 app.get("/test2", (req, res) => {
   res.json({
-    message: "Test2 route is working",
+    message: "Test2 route is successfully working",
   });
 });
 
