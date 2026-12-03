@@ -23,7 +23,7 @@ jobs:
         run: |
           printf 'PORT=%s\n' "$PORT" > .env
           printf 'MONGO_URL=%s\n' "$MONGO_URL" >> .env
-          printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" >> .env
+          printf 'GROQ_API_KEY=%s\n' "$GROQ_API_KEY" >> .env
           printf 'JWT_SECRET=%s\n' "$JWT_SECRET" >> .env
           chmod 600 .env
         env:
