@@ -1,5 +1,6 @@
 import Thread from "../models/Thread.js";
-import getGeminiResponse from "../utils/gemini.js";
+// import getGeminiResponse from "../utils/gemini.js";
+import getResponse from "../utils/groq.js";
 
 // create chat
 export const createChat = async (req, res) => {
@@ -8,6 +9,8 @@ export const createChat = async (req, res) => {
   if (!threadId || !message) {
     return res.status(400).json({ error: "missing required fields" });
   }
+
+  let headersSent = false;
 
   try {
     let thread = await Thread.findOne({
@@ -34,7 +37,24 @@ export const createChat = async (req, res) => {
       });
     }
 
-    const assistantReply = await getGeminiResponse(message);
+    const stream = await getResponse(message);
+
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("X-Accel-Buffering", "no");
+
+    headersSent = true;
+
+    let assistantReply = "";
+
+    for await (const chunk of stream) {
+      const content = chunk.choices?.[0]?.delta?.content;
+
+      if (content) {
+        assistantReply += content;
+        res.write(content);
+      }
+    }
 
     thread.messages.push({
       role: "assistant",
@@ -45,13 +65,15 @@ export const createChat = async (req, res) => {
 
     await thread.save();
 
-    res.status(200).json({
-      reply: assistantReply,
-    });
-
+    res.end();
   } catch (err) {
-    console.error("create chat error: ",err);
-    res.status(500).json({
+    console.error("create chat error:", err);
+
+    if (headersSent) {
+      return res.destroy(err);
+    }
+
+    return res.status(500).json({
       error: err.message,
     });
   }
@@ -68,7 +90,6 @@ export const getAllThreads = async (req, res) => {
     });
 
     res.status(200).json(threads);
-
   } catch (error) {
     console.error(error);
 
@@ -77,7 +98,6 @@ export const getAllThreads = async (req, res) => {
     });
   }
 };
-
 
 // get thread by id
 export const getThreadById = async (req, res) => {
@@ -96,7 +116,6 @@ export const getThreadById = async (req, res) => {
     }
 
     res.status(200).json(thread.messages);
-
   } catch (error) {
     console.error(error);
 
@@ -105,7 +124,6 @@ export const getThreadById = async (req, res) => {
     });
   }
 };
-
 
 // delete thread
 export const deleteThread = async (req, res) => {
@@ -127,7 +145,6 @@ export const deleteThread = async (req, res) => {
       success: true,
       message: "Thread deleted successfully",
     });
-
   } catch (error) {
     console.error(error);
 
